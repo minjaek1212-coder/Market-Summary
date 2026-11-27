@@ -465,7 +465,7 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
   <div class="head">
     <h1>Lottery</h1>
     <div class="meta"><span class="dot" id="lt-dot"></span><span id="lt-meta">비밀번호를 입력하면 불러옵니다</span></div>
-    <div class="note">서울·경기 아파트 청약 중 추첨 물량, 무순위(줍줍), <br> 공모주 균등배정. 공모주 예상 수익은 AI 추정치라 공고문으로 꼭 확인. 매일 07시대 갱신.</div>
+    <div class="note">서울·경기 아파트 청약 중 추첨 물량과 무순위(줍줍). 매일 07시대 갱신.</div>
   </div>
   <div class="wl-lock" id="lt-lock">
     <p>Watchlist 와 같은 비밀번호입니다.</p>
@@ -479,7 +479,6 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
         <button class="lt-seg-btn on" data-f="all">전체</button>
         <button class="lt-seg-btn" data-f="remndr">줍줍</button>
         <button class="lt-seg-btn" data-f="apt">청약</button>
-        <button class="lt-seg-btn" data-f="ipo">공모주</button>
       </div>
       <div class="lt-seg" id="lt-sort">
         <button class="lt-seg-btn on" data-s="end">마감순</button>
@@ -1214,7 +1213,8 @@ function ltCard(x){
 
 function ltRender(){
   if (!ltData) return;
-  var all = (ltData.items || []).concat(ltData.ipo || []).filter(function(x){
+  var all = (ltData.items || []).filter(function(x){
+    if (x.kind === 'ipo') return false;                       // 공모주는 표시하지 않음
     var e = wlDday(x.end), w = wlDday(x.winner || x.listing);
     return (e != null && e >= 0) || (w != null && w >= 0);
   });
@@ -1227,8 +1227,7 @@ function ltRender(){
       });
   var cnt = function(k){ return all.filter(function(x){ return x.kind === k; }).length; };
   var soon = all.filter(function(x){ var d = wlDday(x.end); return d != null && d >= 0 && d <= 7; }).length;
-  document.getElementById('lt-sum').textContent = '줍줍 ' + cnt('remndr') + ' · 청약 ' + cnt('apt') + ' · 공모주 ' + cnt('ipo') + ' · 7일 안에 마감 ' + soon + '건' +
-    (ltData.ipoAt ? ' · 공모주 ' + ltData.ipoAt + ' 갱신' : '');
+  document.getElementById('lt-sum').textContent = '줍줍 ' + cnt('remndr') + ' · 청약 ' + cnt('apt') + ' · 7일 안에 마감 ' + soon + '건';
   document.getElementById('lt-list').innerHTML = list.length ? list.map(ltCard).join('') : '<div class="wl-empty">조건에 맞는 일정이 없습니다.</div>';
 }
 
