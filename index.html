@@ -171,7 +171,7 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 .wl-lock input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-family:inherit;font-size:15px;text-align:center;margin-bottom:10px}
 .wl-lock input:focus{outline:none;border-color:var(--accent)}
 .wl-lock button{width:100%;padding:11px;background:var(--accent);border:none;border-radius:10px;color:#1a150d;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.wl-lock .wl-msg{margin:10px 0 0;font-size:12.5px;color:var(--dn);min-height:16px}
+.wl-lock .wl-msg{margin:0;font-size:13px;color:var(--tx3);min-height:16px;line-height:1.7}
 .wl-sig{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
 .wl-sig+.wl-sig{border-top:1px solid var(--line)}
 .wl-sig:first-child{padding-top:2px}
@@ -464,14 +464,11 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 <div class="page" id="p-lt"><div class="wrap">
   <div class="head">
     <h1>Lottery</h1>
-    <div class="meta"><span class="dot" id="lt-dot"></span><span id="lt-meta">비밀번호를 입력하면 불러옵니다</span></div>
+    <div class="meta"><span class="dot" id="lt-dot"></span><span id="lt-meta">불러오는 중…</span></div>
     <div class="note">서울·경기 아파트 청약 중 추첨 물량과 무순위(줍줍). 매일 07시대 갱신.</div>
   </div>
   <div class="wl-lock" id="lt-lock">
-    <p>Watchlist 와 같은 비밀번호입니다.</p>
-    <input type="password" id="lt-pw" placeholder="비밀번호" autocomplete="current-password">
-    <button id="lt-go">열기</button>
-    <p class="wl-msg" id="lt-msg"></p>
+    <p class="wl-msg" id="lt-msg">불러오는 중…</p>
   </div>
   <div id="lt-body" style="display:none">
     <div class="lt-tools">
@@ -494,15 +491,12 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 <div class="page" id="p-wl"><div class="wrap">
   <div class="head">
     <h1>Watchlist</h1>
-    <div class="meta"><span class="dot" id="wl-dot"></span><span id="wl-meta">비밀번호를 입력하면 불러옵니다</span></div>
+    <div class="meta"><span class="dot" id="wl-dot"></span><span id="wl-meta">불러오는 중…</span></div>
     <div class="note">보유 종목의 20·120·200일선 종가 기준 상승·하락 돌파, RSI(14) 과매수(70↑)·과매도(30↓) 신호, <br> 금주·차주 매크로·실적·이벤트 일정, 최근 뉴스. 매일 07시대 갱신.</div>
   </div>
 
   <div class="wl-lock" id="wl-lock">
-    <p>보유 종목 정보라 비밀번호가 필요합니다.</p>
-    <input type="password" id="wl-pw" placeholder="비밀번호" autocomplete="current-password">
-    <button id="wl-go">열기</button>
-    <p class="wl-msg" id="wl-msg"></p>
+    <p class="wl-msg" id="wl-msg">불러오는 중…</p>
   </div>
 
   <div id="wl-body" style="display:none">
@@ -520,7 +514,7 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 </div></div>
 
 <script>
-/* Watchlist 데이터는 공개 시트가 아니라 GAS 웹앱에서 비밀번호를 확인한 뒤 받아옵니다.
+/* Watchlist·Lottery 데이터는 공개 시트가 아니라 GAS 웹앱에서 받아옵니다 (비밀번호 없음).
    Apps Script → 배포 → 웹 앱 URL 을 아래에 넣으세요. */
 var WL_URL = 'https://script.google.com/macros/s/AKfycbx3lju7D53oqxQ209ox0ZRJKwcd47v_KEtcAAp_frj4zcKN7FVafDhDEZV6maZor8Y9rA/exec';
 
@@ -963,10 +957,8 @@ async function loadAll(){
 }
 
 /* ---------- Watchlist ---------- */
-var wlPw = null, wlLoadedAt = 0;
+var wlLoadedAt = 0;
 
-function wlStoredPw(){ try { return sessionStorage.getItem('wl-pw'); } catch (e) { return null; } }
-function wlStorePw(v){ try { if (v) sessionStorage.setItem('wl-pw', v); else sessionStorage.removeItem('wl-pw'); } catch (e) {} }
 
 function wlSigText(s){
   if (s.type === 'rsi-high') return 'RSI ' + s.value + ' 과매수';
@@ -1096,14 +1088,14 @@ function wlRender(data){
   }).join('');
 }
 
-async function wlLoad(pw){
+async function wlLoad(){
   var msg = document.getElementById('wl-msg');
   if (!WL_URL) { msg.textContent = '웹앱 주소(WL_URL)가 설정되지 않았습니다.'; return; }
   msg.textContent = '불러오는 중…';
   try {
     var res;
     try {
-      res = await fetch(WL_URL + '?pw=' + encodeURIComponent(pw));
+      res = await fetch(WL_URL);
     } catch (netErr) {
       console.error('Watchlist 연결 실패:', netErr);
       msg.textContent = '서버에 연결하지 못했습니다 (' + (netErr && netErr.message ? netErr.message : '네트워크 오류') +
@@ -1121,12 +1113,11 @@ async function wlLoad(pw){
     }
     if (!data.ok) {
       msg.textContent = data.error || '불러오지 못했습니다.';
-      wlStorePw(null); wlPw = null;
       document.getElementById('wl-lock').style.display = '';
       document.getElementById('wl-body').style.display = 'none';
       return;
     }
-    wlPw = pw; wlStorePw(pw); wlLoadedAt = Date.now();
+    wlLoadedAt = Date.now();
     msg.textContent = '';
     document.getElementById('wl-lock').style.display = 'none';
     document.getElementById('wl-body').style.display = '';
@@ -1137,16 +1128,9 @@ async function wlLoad(pw){
   }
 }
 
-document.getElementById('wl-go').addEventListener('click', function(){
-  var v = document.getElementById('wl-pw').value;
-  if (v) wlLoad(v);
-});
-document.getElementById('wl-pw').addEventListener('keydown', function(e){
-  if (e.key === 'Enter' && this.value) wlLoad(this.value);
-});
+// 탭을 처음 열 때, 그리고 30분이 지난 뒤 다시 열 때 불러온다
 document.querySelector('.nav button[data-p="wl"]').addEventListener('click', function(){
-  var pw = wlPw || wlStoredPw();
-  if (pw && Date.now() - wlLoadedAt > 30 * 60 * 1000) wlLoad(pw);
+  if (Date.now() - wlLoadedAt > 30 * 60 * 1000) wlLoad();
 });
 
 /* ---------- Lottery ---------- */
@@ -1231,11 +1215,11 @@ function ltRender(){
   document.getElementById('lt-list').innerHTML = list.length ? list.map(ltCard).join('') : '<div class="wl-empty">조건에 맞는 일정이 없습니다.</div>';
 }
 
-async function ltLoad(pw){
+async function ltLoad(){
   var msg = document.getElementById('lt-msg');
   msg.textContent = '불러오는 중…';
   try {
-    var res = await fetch(WL_URL + '?view=lottery&pw=' + encodeURIComponent(pw));
+    var res = await fetch(WL_URL + '?view=lottery');
     var raw = await res.text(), data;
     try { data = JSON.parse(raw); } catch (e) { msg.textContent = '서버 응답이 올바르지 않습니다 (HTTP ' + res.status + ')'; return; }
     if (!data.ok) {
@@ -1244,7 +1228,7 @@ async function ltLoad(pw){
       document.getElementById('lt-body').style.display = 'none';
       return;
     }
-    wlPw = pw; wlStorePw(pw); ltLoadedAt = Date.now();
+    ltLoadedAt = Date.now();
     msg.textContent = '';
     document.getElementById('lt-lock').style.display = 'none';
     document.getElementById('lt-body').style.display = '';
@@ -1258,11 +1242,8 @@ async function ltLoad(pw){
     msg.textContent = '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
   }
 }
-document.getElementById('lt-go').addEventListener('click', function(){ var v = document.getElementById('lt-pw').value; if (v) ltLoad(v); });
-document.getElementById('lt-pw').addEventListener('keydown', function(e){ if (e.key === 'Enter' && this.value) ltLoad(this.value); });
 document.querySelector('.nav button[data-p="lt"]').addEventListener('click', function(){
-  var pw = wlPw || wlStoredPw();
-  if (pw && Date.now() - ltLoadedAt > 30 * 60 * 1000) ltLoad(pw);
+  if (Date.now() - ltLoadedAt > 30 * 60 * 1000) ltLoad();
 });
 document.querySelectorAll('#lt-filter .lt-seg-btn').forEach(function(b){
   b.addEventListener('click', function(){
