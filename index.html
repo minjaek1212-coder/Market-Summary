@@ -1640,10 +1640,13 @@ function reHistHtml(rg){
   if (!h || !h.m || h.m.length < 6) return '';
   var N = h.m.length, W = N * 10, id = RE_HIST.length;
   RE_HIST.push(h);
-  var pv = h.price, lo = Math.min.apply(null, pv), hi = Math.max.apply(null, pv);
+  var pv = h.price, ok = pv.filter(function(v){ return v != null; });
+  if (ok.length < 2) return '';
+  var lo = Math.min.apply(null, ok), hi = Math.max.apply(null, ok);
   var pad = (hi - lo) || 1, y0 = lo - pad * 0.3, y1 = hi + pad * 0.1;     // 아래쪽은 저점 라벨 자리
   var Y = function(v){ return (1 - (v - y0) / (y1 - y0)) * 100; };
-  var d = pv.map(function(v, i){ return (i ? 'L' : 'M') + (i * 10 + 5) + ' ' + Y(v).toFixed(2); }).join('');
+  var d = '', pen = false;
+  pv.forEach(function(v, i){ if (v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + (i * 10 + 5) + ' ' + Y(v).toFixed(2); pen = true; });
   var loI = pv.indexOf(lo);
   var cnt = h.m.map(function(_, i){ return RE_HROWS.reduce(function(a, r){ return a + (h.st[r[0]].charAt(i) === 'o' ? 1 : 0); }, 0); });
   var strip = function(str){
@@ -1656,7 +1659,7 @@ function reHistHtml(rg){
   }).join('') + '</svg>';
   var pct = function(i){ return ((i * 10 + 5) / W * 100).toFixed(2) + '%'; };
   var ticks = h.m.map(function(m, i){ return m.slice(4) === '01' ? '<span style="left:' + pct(i) + '">' + m.slice(0, 4) + '</span>' : ''; }).join('');
-  var g = '<div class="re-hist" data-h="' + id + '"><div class="re-hist-h"><b>조건 이력 · 매매가 지수</b><span>같은 단지·면적 매매가 변화를 이어 붙인 지수 (' + esc(h.m[0].slice(0, 4) + '.' + h.m[0].slice(4)) + ' = 100)</span></div>' +
+  var g = '<div class="re-hist" data-h="' + id + '"><div class="re-hist-h"><b>조건 이력 · 매매가 지수</b><span>단지·면적별 5년 평균가 대비 그달 가격의 중간값 (' + esc(h.m[0].slice(0, 4) + '.' + h.m[0].slice(4)) + ' = 100)</span></div>' +
       '<div class="re-hg">' +
       '<div class="lab">지수</div><div class="plot pr"><svg viewBox="0 0 ' + W + ' 100" preserveAspectRatio="none" aria-hidden="true">' +
         '<line x1="0" x2="' + W + '" y1="' + Y(100).toFixed(2) + '" y2="' + Y(100).toFixed(2) + '" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>' +
@@ -1686,7 +1689,7 @@ function reHistBind(){
       vl.style.left = cx + 'px'; vl.style.display = 'block';
       var met = 0, rows = RE_HROWS.map(function(r){ var c = h.st[r[0]].charAt(i) || '-'; if (c === 'o') met++;
         return (c !== '-' ? '<i class="re-c-' + c + '"></i>' : '<i></i>') + r[1] + ' ' + RE_HTXT[c]; });
-      tip.innerHTML = '<b>' + h.m[i].slice(0, 4) + '.' + h.m[i].slice(4) + '</b> · 지수 <b>' + h.price[i].toFixed(1) + '</b><br>' + rows.join('<br>') + '<br>충족 <b>' + met + '/4</b>';
+      tip.innerHTML = '<b>' + h.m[i].slice(0, 4) + '.' + h.m[i].slice(4) + '</b> · 지수 <b>' + (h.price[i] == null ? '-' : h.price[i].toFixed(1)) + '</b><br>' + rows.join('<br>') + '<br>충족 <b>' + met + '/4</b>';
       tip.style.display = 'block';
       var tx = pr.left - br.left + (i + 0.5) / N * pr.width + 12;
       if (tx + tip.offsetWidth > br.width - 4) tx -= tip.offsetWidth + 24;
