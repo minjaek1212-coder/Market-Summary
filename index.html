@@ -297,6 +297,23 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 .br-ck:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--tx4);flex:none}
 .br-ck.r{color:var(--dn)} .br-ck.r:before{background:var(--dn)}
 .br-ck.y{color:var(--warn-tx)} .br-ck.y:before{background:var(--warn-tx)}
+.br-ck.ok{color:var(--up)} .br-ck.ok:before{background:var(--up)}
+.br-ck.part{color:var(--warn-tx)} .br-ck.part:before{background:var(--warn-tx)}
+.br-sig.x{border-left-color:var(--line)}
+.br-pill.x{box-shadow:inset 0 0 0 1px var(--line);color:var(--tx3)}
+.re-reg{background:var(--card);border-radius:14px;padding:18px;margin-bottom:11px}
+.re-reg-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.re-reg-h b{font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--tx)}
+.re-reg-h span{font-size:12px;color:var(--tx3)}
+.re-chips{display:flex;gap:6px;margin-top:14px}
+.re-chips a{flex:1;text-align:center;text-decoration:none;font-size:12px;font-weight:600;color:var(--tx4);padding:7px 0 6px;border-radius:7px;background:var(--bg);border-top:3px solid var(--line)}
+.re-chips a.g{border-top-color:var(--up);color:var(--up)}
+.re-chips a.y{border-top-color:var(--warn-tx);color:var(--warn-tx)}
+.re-chips a i{display:block;font-style:normal;font-size:10px;font-weight:500;margin-top:1px;opacity:.85}
+.re-warn{margin-top:12px;font-size:12.5px;color:var(--dn);line-height:1.6}
+.re-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px}
+.re-links a{color:var(--tx3);text-decoration:none}
+.re-links a:hover{color:var(--tx)}
 .br-ck.c:before,.br-ck.n:before{background:none;box-shadow:inset 0 0 0 1px var(--tx4)}
 .br-cr p{margin:0;font-size:12px;color:var(--tx3);line-height:1.6;word-break:keep-all}
 .br-cr p.cv{color:var(--tx4)}
@@ -358,6 +375,7 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
   <button data-p="bear">Bear Monitor</button>
   <button data-p="wl">Watchlist</button>
   <button data-p="lt">Lottery</button>
+  <button data-p="re">Real Estate</button>
   <button data-p="arc">Archive</button>
 </div></nav>
 
@@ -485,6 +503,16 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
     <p class="lt-sum" id="lt-sum"></p>
     <div id="lt-list"></div>
   </div>
+</div></div>
+
+<!-- ================= REAL ESTATE ================= -->
+<div class="page" id="p-re"><div class="wrap">
+  <div class="head">
+    <h1>Real Estate</h1>
+    <div class="meta"><span class="dot" id="re-dot"></span><span id="re-date">불러오는 중…</span><span class="cadence">매일 08시대 갱신</span></div>
+    <div class="note">관심 지역의 바닥·반등 조건 4가지 — 공급 · 바닥(전세가율) · 소화(미분양) · 추세(거래량).<br>조건을 충족했는지만 보여주며, 실거래는 신고 기한 때문에 2달 전 달을 기준으로 판정해요.</div>
+  </div>
+  <div id="re-body"><div class="loading">불러오는 중…</div></div>
 </div></div>
 
 <!-- ================= WATCHLIST ================= -->
@@ -1300,7 +1328,7 @@ function brBar(v, max){
   var lab = v >= 0 ? 'right:calc(50% + 4px)' : 'left:calc(50% + 4px)';
   return '<div class="br-bar"><span style="' + bar + ';background:' + col + ';opacity:.75"></span><em style="' + lab + '">' + brSign(v) + '</em></div>';
 }
-var BR_CRIT_LBL = { r:'점등', y:'주의', c:'조건', n:'기준' };
+var BR_CRIT_LBL = { r:'점등', y:'주의', ok:'충족', part:'일부', c:'조건', n:'기준' };
 /* 카드에 나오는 ETF 설명 (종목 번호별) */
 var BR_ETF = {
   2: [['RSP', 'S&P500 동일가중 · 500종목 각 약 0.2% → 평균 종목 성과'],
@@ -1314,7 +1342,7 @@ var BR_ETF = {
 function brCrit(s){
   var rows = [];
   if (s.crit && s.crit.length){
-    ['r','y','c','n'].forEach(function(k){
+    ['r','y','ok','part','c','n'].forEach(function(k){
       var items = s.crit.filter(function(x){ return x[0] === k; }).map(function(x){ return x[1]; });
       if (!items.length) return;
       var hint = (k === 'r' || k === 'y') && items.length > 1 ? '<i>하나라도 해당</i>' : (k === 'c' && s.no === 4 ? '<i>대응성 인하 = 하나라도 해당</i>' : (k === 'c' && s.no === 2 ? '<i>약화 조건</i>' : ''));
@@ -1331,16 +1359,16 @@ function brCrit(s){
 }
 function brCard(s){
   var li = s.light || 'na', h = '';
-  h += '<div class="br-sig ' + li + '" id="br-s' + s.no + '"><div class="br-sig-h"><span class="br-no">0' + s.no + '</span>' +
+  h += '<div class="br-sig ' + li + '" id="br-s' + s.no + '"><div class="br-sig-h"><span class="br-no">' + (s.badge || ('0' + s.no)) + '</span>' +
        '<span class="br-ti">' + esc(s.title) + '<i>' + esc(s.sub || '') + '</i></span>' +
        (s.role ? '<span class="br-role">' + esc(s.role) + '</span>' : '') +
-       '<span class="br-pill ' + li + '">' + BR_LIGHT[li] + '</span></div>' +
+       '<span class="br-pill ' + li + '">' + (s.pill || BR_LIGHT[li]) + '</span></div>' +
        '<div class="br-row"><div class="br-val"><b>' + esc(s.value || '(확인 필요)') + (s.estimated ? '<span class="br-est">근사치</span>' : '') + (s.stale ? '<span class="br-est">이전 값</span>' : '') + '</b>' +
-       '<ul>' + (li === 'na' ? '<li>데이터를 받지 못했어요 · 다음 갱신 때 다시 시도</li>' :
+       '<ul>' + (li === 'na' && !(s.lines && s.lines.length) ? '<li>데이터를 받지 못했어요 · 다음 갱신 때 다시 시도</li>' :
                  (s.lines || []).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('')) + '</ul>' +
        (s.alert ? '<p class="lt-warn">' + esc(s.alert) + '</p>' : '') + '</div>';
   var sv = brSpark(s.spark);
-  if (sv) h += '<div class="br-spk">' + sv + '<small>' + (BR_SPK_CAP[s.no] || '') + (s.spark.th != null ? ' · 점선 임계' : '') + '</small></div>';
+  if (sv) h += '<div class="br-spk">' + sv + '<small>' + (s.spark.cap || ((BR_SPK_CAP[s.no] || '') + (s.spark.th != null ? ' · 점선 임계' : ''))) + '</small></div>';
   h += '</div>' + brCrit(s) +
        '<div class="br-foot">' + (s.date ? esc(s.date) : '') + (s.src ? '<a href="' + esc(s.src) + '" target="_blank" rel="noopener">출처 ↗</a>' : '') + '</div></div>';
   return h;
@@ -1508,6 +1536,57 @@ async function loadBear(){
   }
 }
 
+/* ---------- Real Estate ---------- */
+var RE_STATE = { ok:['g','충족'], part:['y','일부'], no:['x','미충족'], na:['na','데이터 없음'] };
+function reRender(d){
+  var h = '';
+  if (d.errors && d.errors.length){
+    var names = d.errors.map(function(e){ return String(e).split(':')[0].trim(); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; });
+    h += '<p class="br-err">일부 데이터를 받지 못했어요 (' + esc(names.join(', ')) + ')</p>';
+  }
+  (d.regions || []).forEach(function(rg){
+    h += '<div class="re-reg"><div class="re-reg-h"><b>' + esc(rg.name) + '</b><span class="num">조건 충족 ' + (rg.met || 0) + '/4' +
+         (rg.asOf ? ' · ' + esc(rg.asOf.slice(0, 4) + '.' + rg.asOf.slice(4, 6)) + ' 실거래 기준' : '') + '</span></div>';
+    h += '<div class="re-chips">' + (rg.conds || []).map(function(c, i){
+      var st = RE_STATE[c.state] || RE_STATE.na;
+      return '<a href="#br-sre' + rg.id + i + '" class="' + st[0] + '">' + esc(c.title) + '<i>' + st[1] + '</i></a>';
+    }).join('') + '</div>';
+    if (rg.warn && rg.warn.length){
+      h += '<p class="re-warn">⚠ ' + esc(rg.warn.join(' · ')) + (rg.pattern ? ' — 입주 증가·미분양 급증·거래량 급감이 겹친 하락·횡보 구간 패턴' : '') + '</p>';
+    }
+    if (rg.links && rg.links.length){
+      h += '<div class="re-links">' + rg.links.map(function(l){ return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div>';
+    }
+    h += '</div>';
+    (rg.conds || []).forEach(function(c, i){
+      var st = RE_STATE[c.state] || RE_STATE.na;
+      h += brCard({ no: 're' + rg.id + i, badge: '0' + (i + 1), title: c.title, sub: c.sub, value: c.value, lines: c.lines,
+                    light: st[0], pill: st[1], spark: c.spark, crit: c.crit, caveat: c.caveat, src: c.src, date: c.date });
+    });
+  });
+  document.getElementById('re-body').innerHTML = h || '<p class="err">관심 지역이 설정되지 않았습니다.</p>';
+}
+async function loadRe(){
+  try {
+    var res = await fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?sheet=REALESTATE&tqx=out:json');
+    var txt = await res.text();
+    var json = JSON.parse(txt.substring(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    var raw = null;
+    ((json.table && json.table.rows) || []).forEach(function(r){
+      (r.c || []).forEach(function(c){ if (c && typeof c.v === 'string' && c.v.charAt(0) === '{') raw = c.v; });
+    });
+    if (!raw) throw new Error('REALESTATE 데이터 없음');
+    var d = JSON.parse(raw);
+    var up = String(d.updatedAt || ''), m = up.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    document.getElementById('re-date').textContent = up ? up + ' 갱신' : '갱신 기록 없음';
+    setLight('re-dot', m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null);
+    reRender(d);
+  } catch (e) {
+    console.error('Real Estate 로딩 실패:', e);
+    document.getElementById('re-body').innerHTML = '<p class="err">부동산 데이터를 불러오지 못했습니다. GAS 에서 reRunNow 실행 여부를 확인하세요.</p>';
+  }
+}
+
 /* ---------- 갱신 ---------- */
 var lastFetch = 0;
 function refresh(force){
@@ -1516,6 +1595,7 @@ function refresh(force){
   lastFetch = now;
   loadAll();
   loadBear();
+  loadRe();
 }
 window.addEventListener('load', function(){ refresh(true); });
 setInterval(function(){ refresh(false); }, 300000);
