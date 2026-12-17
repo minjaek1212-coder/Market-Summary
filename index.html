@@ -314,6 +314,18 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 .re-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px}
 .re-links a{color:var(--tx3);text-decoration:none}
 .re-links a:hover{color:var(--tx)}
+.re-lv{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:2px 7px;border-radius:5px;margin-left:8px;vertical-align:3px}
+.re-lv.gu{background:rgba(184,153,107,.16);color:#c9a978}
+.re-lv.dong{background:var(--bg);color:var(--tx3);box-shadow:inset 0 0 0 1px var(--line)}
+.re-group{margin-bottom:26px}
+.re-sub{position:relative;margin-left:22px}
+.re-sub:before{content:'';position:absolute;left:-13px;top:-11px;bottom:12px;border-left:1px dashed var(--line)}
+.re-sub .re-reg{background:transparent;box-shadow:inset 0 0 0 1px var(--line);padding:14px 16px}
+.re-sub .re-reg-h b{font-size:16px}
+.re-sub .re-reg-h b small{font-size:12px;font-weight:500;color:var(--tx3);margin-right:4px}
+.re-scope{font-size:11.5px;color:var(--tx4);margin-top:6px}
+.re-chips a.inh{opacity:.55}
+.re-chips a.inh i:after{content:' · 구 값'}
 .br-ck.c:before,.br-ck.n:before{background:none;box-shadow:inset 0 0 0 1px var(--tx4)}
 .br-cr p{margin:0;font-size:12px;color:var(--tx3);line-height:1.6;word-break:keep-all}
 .br-cr p.cv{color:var(--tx4)}
@@ -1538,31 +1550,62 @@ async function loadBear(){
 
 /* ---------- Real Estate ---------- */
 var RE_STATE = { ok:['g','충족'], part:['y','일부'], no:['x','미충족'], na:['na','데이터 없음'] };
+function reIsDong(rg){
+  if (rg.dongs && rg.dongs.length) return true;
+  var t = String(rg.name || '').trim().split(/\s+/);
+  return t.length >= 3 && /동$/.test(t[t.length - 1]);
+}
+function reGuName(rg){
+  if (rg.gu) return rg.gu;
+  var t = String(rg.name || '').trim().split(/\s+/);
+  return reIsDong(rg) ? t.slice(0, -1).join(' ') : t.join(' ');
+}
+function reRegion(rg, sub, parentId){
+  var h = '';
+  var t = String(rg.name || '').trim().split(/\s+/);
+  var title = sub ? '<small>' + esc(t.slice(0, -1).join(' ')) + '</small>' + esc(t[t.length - 1]) : esc(rg.name);
+  h += '<div class="re-reg"><div class="re-reg-h"><b>' + title + '<span class="re-lv ' + (sub ? 'dong' : 'gu') + '">' + (sub ? '동 단위' : '구 단위') + '</span></b>' +
+       '<span class="num">조건 충족 ' + (rg.met || 0) + '/4' +
+       (rg.asOf ? ' · ' + esc(rg.asOf.slice(0, 4) + '.' + rg.asOf.slice(4, 6)) + ' 실거래 기준' : '') + '</span></div>';
+  if (sub) h += '<p class="re-scope">바닥·추세는 ' + esc(t[t.length - 1]) + ' 거래만 · 공급·소화는 ' + esc(reGuName(rg).split(' ').pop()) + ' 전체 값과 같아요</p>';
+  h += '<div class="re-chips">' + (rg.conds || []).map(function(c, i){
+    var st = RE_STATE[c.state] || RE_STATE.na;
+    var inh = sub && (c.key === 'supply' || c.key === 'unsold');
+    return '<a href="#br-sre' + (inh && parentId ? parentId : rg.id) + i + '" class="' + st[0] + (inh ? ' inh' : '') + '">' + esc(c.title) + '<i>' + st[1] + '</i></a>';
+  }).join('') + '</div>';
+  if (rg.warn && rg.warn.length){
+    h += '<p class="re-warn">⚠ ' + esc(rg.warn.join(' · ')) + (rg.pattern ? ' — 입주 증가·미분양 급증·거래량 급감이 겹친 하락·횡보 구간 패턴' : '') + '</p>';
+  }
+  if (!sub && rg.links && rg.links.length){
+    h += '<div class="re-links">' + rg.links.map(function(l){ return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div>';
+  }
+  h += '</div>';
+  (rg.conds || []).forEach(function(c, i){
+    if (sub && (c.key === 'supply' || c.key === 'unsold')) return;     // 구 카드와 같은 값이라 생략
+    var st = RE_STATE[c.state] || RE_STATE.na;
+    h += brCard({ no: 're' + rg.id + i, badge: '0' + (i + 1), title: c.title, sub: c.sub, value: c.value, lines: c.lines,
+                  light: st[0], pill: st[1], spark: c.spark, crit: c.crit, caveat: c.caveat, src: c.src, date: c.date });
+  });
+  return h;
+}
 function reRender(d){
   var h = '';
   if (d.errors && d.errors.length){
     var names = d.errors.map(function(e){ return String(e).split(':')[0].trim(); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; });
     h += '<p class="br-err">일부 데이터를 받지 못했어요 (' + esc(names.join(', ')) + ')</p>';
   }
-  (d.regions || []).forEach(function(rg){
-    h += '<div class="re-reg"><div class="re-reg-h"><b>' + esc(rg.name) + '</b><span class="num">조건 충족 ' + (rg.met || 0) + '/4' +
-         (rg.asOf ? ' · ' + esc(rg.asOf.slice(0, 4) + '.' + rg.asOf.slice(4, 6)) + ' 실거래 기준' : '') + '</span></div>';
-    h += '<div class="re-chips">' + (rg.conds || []).map(function(c, i){
-      var st = RE_STATE[c.state] || RE_STATE.na;
-      return '<a href="#br-sre' + rg.id + i + '" class="' + st[0] + '">' + esc(c.title) + '<i>' + st[1] + '</i></a>';
-    }).join('') + '</div>';
-    if (rg.warn && rg.warn.length){
-      h += '<p class="re-warn">⚠ ' + esc(rg.warn.join(' · ')) + (rg.pattern ? ' — 입주 증가·미분양 급증·거래량 급감이 겹친 하락·횡보 구간 패턴' : '') + '</p>';
-    }
-    if (rg.links && rg.links.length){
-      h += '<div class="re-links">' + rg.links.map(function(l){ return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div>';
-    }
+  // 구 → 그 아래 동 순서로 묶기 (구 카드가 없는 동은 단독 그룹)
+  var regs = d.regions || [], groups = [], byGu = {};
+  regs.forEach(function(rg){
+    var g = reGuName(rg);
+    if (!byGu[g]){ byGu[g] = { gu: null, dongs: [] }; groups.push(byGu[g]); }
+    if (reIsDong(rg)) byGu[g].dongs.push(rg); else byGu[g].gu = rg;
+  });
+  groups.forEach(function(g){
+    h += '<div class="re-group">';
+    if (g.gu) h += reRegion(g.gu, false);
+    g.dongs.forEach(function(rg){ h += g.gu ? '<div class="re-sub">' + reRegion(rg, true, g.gu.id) + '</div>' : reRegion(rg, false); });
     h += '</div>';
-    (rg.conds || []).forEach(function(c, i){
-      var st = RE_STATE[c.state] || RE_STATE.na;
-      h += brCard({ no: 're' + rg.id + i, badge: '0' + (i + 1), title: c.title, sub: c.sub, value: c.value, lines: c.lines,
-                    light: st[0], pill: st[1], spark: c.spark, crit: c.crit, caveat: c.caveat, src: c.src, date: c.date });
-    });
   });
   document.getElementById('re-body').innerHTML = h || '<p class="err">관심 지역이 설정되지 않았습니다.</p>';
 }
