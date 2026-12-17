@@ -44,10 +44,15 @@ body{
 .nav{position:sticky;top:0;z-index:50;background:rgba(23,22,27,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .nav-in{max-width:760px;margin:0 auto;padding:0 16px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .nav-in::-webkit-scrollbar{display:none}
+.nav-g{flex:0 0 auto;display:flex;flex-direction:column}
+.nav-gl{font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--tx4);opacity:.6;padding:8px 13px 0;transition:color .15s,opacity .15s}
+.nav-g.on .nav-gl{color:var(--accent);opacity:.9}
+.nav-gb{display:flex;gap:2px}
+.nav-sep{flex:0 0 1px;align-self:stretch;background:var(--line);margin:12px 8px}
 .nav button{
   flex:0 0 auto;background:none;border:none;border-bottom:2px solid transparent;
   color:var(--tx4);font-family:inherit;font-size:13.5px;font-weight:600;
-  padding:15px 13px 13px;cursor:pointer;letter-spacing:-.01em;transition:color .15s
+  padding:5px 13px 12px;cursor:pointer;letter-spacing:-.01em;transition:color .15s
 }
 .nav button:hover{color:var(--tx2)}
 .nav button.on{color:var(--tx);border-bottom-color:var(--accent)}
@@ -363,7 +368,9 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 @media (max-width:560px){
   body{font-size:14.5px}
   .wrap,.nav-in{padding:0 12px}
-  .nav button{font-size:12.5px;padding:14px 9px 12px}
+  .nav button{font-size:12.5px;padding:4px 9px 11px}
+  .nav-gl{padding:7px 9px 0}
+  .nav-sep{margin:12px 4px}
   h1{font-size:20px}
   .col-abs{display:none}
   .sec,.i-sec{padding:15px 15px}
@@ -382,13 +389,21 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 <body>
 
 <nav class="nav"><div class="nav-in">
-  <button class="on" data-p="daily">Daily Market</button>
-  <button data-p="intel">Market Intel</button>
-  <button data-p="bear">Bear Monitor</button>
-  <button data-p="wl">Watchlist</button>
-  <button data-p="lt">Lottery</button>
-  <button data-p="re">Real Estate</button>
-  <button data-p="arc">Archive</button>
+  <div class="nav-g on"><span class="nav-gl">시장</span><div class="nav-gb">
+    <button class="on" data-p="daily">Daily Market</button>
+    <button data-p="intel">Market Intel</button>
+    <button data-p="arc">Archive</button>
+  </div></div>
+  <span class="nav-sep"></span>
+  <div class="nav-g"><span class="nav-gl">주식</span><div class="nav-gb">
+    <button data-p="bear">Bear Monitor</button>
+    <button data-p="wl">Watchlist</button>
+  </div></div>
+  <span class="nav-sep"></span>
+  <div class="nav-g"><span class="nav-gl">부동산</span><div class="nav-gb">
+    <button data-p="lt">Lottery</button>
+    <button data-p="re">Real Estate</button>
+  </div></div>
 </div></nav>
 
 <!-- ================= DAILY ================= -->
@@ -601,6 +616,7 @@ document.querySelectorAll('.nav button').forEach(function(b){
     document.querySelectorAll('.nav button').forEach(function(x){ x.classList.remove('on'); });
     document.querySelectorAll('.page').forEach(function(x){ x.classList.remove('on'); });
     b.classList.add('on');
+    document.querySelectorAll('.nav-g').forEach(function(g){ g.classList.toggle('on', g.contains(b)); });
     document.getElementById('p-' + b.dataset.p).classList.add('on');
     window.scrollTo({ top:0, behavior:'smooth' });
   });
