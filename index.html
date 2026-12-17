@@ -331,6 +331,31 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--tx)
 .re-scope{font-size:11.5px;color:var(--tx4);margin-top:6px}
 .re-chips a.inh{opacity:.55}
 .re-chips a.inh i:after{content:' · 구 값'}
+.re-hist{background:var(--card);border-radius:14px;padding:16px 18px 14px;margin-bottom:11px;position:relative}
+.re-sub .re-hist{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.re-hist-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.re-hist-h b{font-size:14px;font-weight:700;color:var(--tx)}
+.re-hist-h span{font-size:11.5px;color:var(--tx4)}
+.re-hg{display:grid;grid-template-columns:40px 1fr;column-gap:8px;row-gap:3px;position:relative}
+.re-hg .lab{font-size:11px;color:var(--tx3);display:flex;align-items:center;white-space:nowrap}
+.re-hg .plot{position:relative}
+.re-hg svg{display:block;width:100%}
+.re-hg .pr svg{height:96px}
+.re-hg .st svg{height:11px}
+.re-hg .ct svg{height:14px}
+.re-hg .yl{position:absolute;right:0;font-size:10px;color:var(--tx4);font-family:var(--mono)}
+.re-hg .lo-mk{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--tx);box-shadow:0 0 0 2px var(--card);transform:translate(-50%,-50%);pointer-events:none}
+.re-hg .lo-tx{position:absolute;font-size:10.5px;color:var(--tx2);transform:translate(-50%,7px);white-space:nowrap;pointer-events:none;background:var(--card);padding:0 3px;border-radius:3px}
+.re-sub .re-hg .lo-tx{background:var(--bg)}
+.re-hx{position:relative;height:14px;font-size:10px;color:var(--tx4);font-family:var(--mono)}
+.re-hx span{position:absolute;transform:translateX(-50%)}
+.re-hv{position:absolute;top:0;bottom:0;width:1px;background:var(--tx3);opacity:.6;pointer-events:none;display:none}
+.re-ht{position:absolute;z-index:5;pointer-events:none;display:none;background:#0e0e12;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.55;color:var(--tx2);white-space:nowrap}
+.re-ht b{color:var(--tx);font-weight:600}
+.re-ht i{font-style:normal;display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:0}
+.re-hleg{display:flex;gap:12px;margin-top:6px;font-size:10.5px;color:var(--tx4)}
+.re-hleg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.re-c-o{fill:var(--up);background:var(--up)} .re-c-p{fill:var(--warn-tx);background:var(--warn-tx)} .re-c-n{fill:rgba(255,255,255,.08);background:rgba(255,255,255,.12)}
 .br-ck.c:before,.br-ck.n:before{background:none;box-shadow:inset 0 0 0 1px var(--tx4)}
 .br-cr p{margin:0;font-size:12px;color:var(--tx3);line-height:1.6;word-break:keep-all}
 .br-cr p.cv{color:var(--tx4)}
@@ -1596,6 +1621,7 @@ function reRegion(rg, sub, parentId){
     h += '<div class="re-links">' + rg.links.map(function(l){ return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div>';
   }
   h += '</div>';
+  h += reHistHtml(rg);
   (rg.conds || []).forEach(function(c, i){
     if (sub && (c.key === 'supply' || c.key === 'unsold')) return;     // 구 카드와 같은 값이라 생략
     var st = RE_STATE[c.state] || RE_STATE.na;
@@ -1604,7 +1630,76 @@ function reRegion(rg, sub, parentId){
   });
   return h;
 }
+
+/* 조건 충족 이력 + 매매가 지수 */
+var RE_HROWS = [['supply','공급'],['jeonse','바닥'],['unsold','소화'],['volume','추세']];
+var RE_HTXT = { o:'충족', p:'일부', n:'미충족', '-':'데이터 없음' };
+var RE_HIST = [];
+function reHistHtml(rg){
+  var h = rg.hist;
+  if (!h || !h.m || h.m.length < 6) return '';
+  var N = h.m.length, W = N * 10, id = RE_HIST.length;
+  RE_HIST.push(h);
+  var pv = h.price, lo = Math.min.apply(null, pv), hi = Math.max.apply(null, pv);
+  var pad = (hi - lo) || 1, y0 = lo - pad * 0.3, y1 = hi + pad * 0.1;     // 아래쪽은 저점 라벨 자리
+  var Y = function(v){ return (1 - (v - y0) / (y1 - y0)) * 100; };
+  var d = pv.map(function(v, i){ return (i ? 'L' : 'M') + (i * 10 + 5) + ' ' + Y(v).toFixed(2); }).join('');
+  var loI = pv.indexOf(lo);
+  var cnt = h.m.map(function(_, i){ return RE_HROWS.reduce(function(a, r){ return a + (h.st[r[0]].charAt(i) === 'o' ? 1 : 0); }, 0); });
+  var strip = function(str){
+    var r = '';
+    for (var i = 0; i < N; i++){ var c = str.charAt(i); if (c && c !== '-') r += '<rect class="re-c-' + c + '" x="' + (i * 10 + 1) + '" y="0" width="8" height="10" rx="1.5"/>'; }
+    return '<svg viewBox="0 0 ' + W + ' 10" preserveAspectRatio="none" aria-hidden="true">' + r + '</svg>';
+  };
+  var ctSvg = '<svg viewBox="0 0 ' + W + ' 10" preserveAspectRatio="none" aria-hidden="true">' + cnt.map(function(c, i){
+    return c ? '<rect x="' + (i * 10 + 1) + '" y="' + (10 - c * 2.5) + '" width="8" height="' + (c * 2.5) + '" rx="1" fill="#b8996b" fill-opacity="' + (0.35 + c * 0.16) + '"/>' : '';
+  }).join('') + '</svg>';
+  var pct = function(i){ return ((i * 10 + 5) / W * 100).toFixed(2) + '%'; };
+  var ticks = h.m.map(function(m, i){ return m.slice(4) === '01' ? '<span style="left:' + pct(i) + '">' + m.slice(0, 4) + '</span>' : ''; }).join('');
+  var g = '<div class="re-hist" data-h="' + id + '"><div class="re-hist-h"><b>조건 이력 · 매매가 지수</b><span>같은 단지·면적 매매가 변화를 이어 붙인 지수 (' + esc(h.m[0].slice(0, 4) + '.' + h.m[0].slice(4)) + ' = 100)</span></div>' +
+      '<div class="re-hg">' +
+      '<div class="lab">지수</div><div class="plot pr"><svg viewBox="0 0 ' + W + ' 100" preserveAspectRatio="none" aria-hidden="true">' +
+        '<line x1="0" x2="' + W + '" y1="' + Y(100).toFixed(2) + '" y2="' + Y(100).toFixed(2) + '" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>' +
+        '<path d="' + d + '" fill="none" stroke="#b8996b" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
+        '<span class="yl" style="top:0">' + hi.toFixed(0) + '</span><span class="yl" style="bottom:0">' + lo.toFixed(0) + '</span>' +
+        '<span class="lo-mk" style="left:' + pct(loI) + ';top:' + Y(lo).toFixed(1) + '%"></span>' +
+        '<span class="lo-tx" style="left:' + pct(loI) + ';top:' + Y(lo).toFixed(1) + '%">저점 ' + esc(h.m[loI].slice(0, 4) + '.' + h.m[loI].slice(4)) + '</span></div>' +
+      RE_HROWS.map(function(r){ return '<div class="lab">' + r[1] + '</div><div class="plot st">' + strip(h.st[r[0]] || '') + '</div>'; }).join('') +
+      '<div class="lab">충족 수</div><div class="plot ct">' + ctSvg + '</div>' +
+      '<div></div><div class="re-hx">' + ticks + '</div>' +
+      '<div class="re-hv"></div></div>' +
+      '<div class="re-hleg"><span><i class="re-c-o"></i>충족</span><span><i class="re-c-p"></i>일부</span><span><i class="re-c-n"></i>미충족</span><span>빈칸 = 데이터 없음</span></div>' +
+      '<div class="re-ht"></div></div>';
+  return g;
+}
+function reHistBind(){
+  document.querySelectorAll('.re-hist').forEach(function(box){
+    var h = RE_HIST[+box.dataset.h]; if (!h) return;
+    var grid = box.querySelector('.re-hg'), vl = box.querySelector('.re-hv'), tip = box.querySelector('.re-ht');
+    var plot = box.querySelector('.plot.pr');
+    function show(ev){
+      var pr = plot.getBoundingClientRect(), gr = grid.getBoundingClientRect(), br = box.getBoundingClientRect();
+      var x = ev.clientX - pr.left;
+      if (x < 0 || x > pr.width){ hide(); return; }
+      var N = h.m.length, i = Math.min(N - 1, Math.max(0, Math.floor(x / pr.width * N)));
+      var cx = pr.left - gr.left + (i + 0.5) / N * pr.width;
+      vl.style.left = cx + 'px'; vl.style.display = 'block';
+      var met = 0, rows = RE_HROWS.map(function(r){ var c = h.st[r[0]].charAt(i) || '-'; if (c === 'o') met++;
+        return (c !== '-' ? '<i class="re-c-' + c + '"></i>' : '<i></i>') + r[1] + ' ' + RE_HTXT[c]; });
+      tip.innerHTML = '<b>' + h.m[i].slice(0, 4) + '.' + h.m[i].slice(4) + '</b> · 지수 <b>' + h.price[i].toFixed(1) + '</b><br>' + rows.join('<br>') + '<br>충족 <b>' + met + '/4</b>';
+      tip.style.display = 'block';
+      var tx = pr.left - br.left + (i + 0.5) / N * pr.width + 12;
+      if (tx + tip.offsetWidth > br.width - 4) tx -= tip.offsetWidth + 24;
+      tip.style.left = Math.max(4, tx) + 'px'; tip.style.top = (gr.top - br.top) + 'px';
+    }
+    function hide(){ vl.style.display = 'none'; tip.style.display = 'none'; }
+    grid.addEventListener('pointermove', show);
+    grid.addEventListener('pointerdown', show);
+    grid.addEventListener('pointerleave', hide);
+  });
+}
 function reRender(d){
+  RE_HIST = [];
   var h = '';
   if (d.errors && d.errors.length){
     var names = d.errors.map(function(e){ return String(e).split(':')[0].trim(); }).filter(function(x, i, a){ return x && a.indexOf(x) === i; });
@@ -1624,6 +1719,7 @@ function reRender(d){
     h += '</div>';
   });
   document.getElementById('re-body').innerHTML = h || '<p class="err">관심 지역이 설정되지 않았습니다.</p>';
+  reHistBind();
 }
 async function loadRe(){
   try {
